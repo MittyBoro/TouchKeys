@@ -17,6 +17,9 @@ TouchKeys is a native macOS background utility for Apple silicon. Keep the idle 
 - [TouchKeys input](.agents/skills/touchkeys-input/SKILL.md) for touch recognition, Dock clicks, window actions or Fn shortcuts.
 - [TouchKeys settings](.agents/skills/touchkeys-settings/SKILL.md) for preferences, menu bar, login items and settings-window lifecycle.
 - [TouchKeys build](.agents/skills/touchkeys-build/SKILL.md) for packaging, signed updates and hardware verification.
+- [TouchKeys commit](.agents/skills/touchkeys-commit/SKILL.md) for recording scoped changes with an English commit message.
+- [TouchKeys push](.agents/skills/touchkeys-push/SKILL.md) for publishing commits to a GitHub branch and verifying the remote revision.
+- [TouchKeys release](.agents/skills/touchkeys-release/SKILL.md) for publishing a signed macOS ZIP and its checksum as a versioned GitHub Release.
 
 ## Change boundaries
 
