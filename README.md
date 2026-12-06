@@ -6,6 +6,8 @@
 
 TouchKeys is a lightweight macOS utility for controlling windows, the Dock and Spotlight with trackpad gestures and Fn shortcuts. It runs in the background. Each group of actions has a switch in the app’s settings.
 
+TouchKeys is developed with OpenAI Codex, an AI coding agent.
+
 TouchKeys uses Russian when Russian is the primary macOS language. Otherwise it uses English. Reopen the app after changing the system language.
 
 ## Settings screenshots
