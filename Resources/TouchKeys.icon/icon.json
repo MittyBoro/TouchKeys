@@ -1,0 +1,21 @@
+{
+  "fill-specializations": [
+    {"value": "system-light"},
+    {"appearance": "dark", "value": "system-dark"}
+  ],
+  "groups": [{
+    "name": "Three touches",
+    "layers": [{
+      "name": "Touches",
+      "image-name": "Touches.svg",
+      "glass": false,
+      "fill-specializations": [
+        {"value": {"solid": "srgb:0.000,0.478,1.000,1.000"}},
+        {"appearance": "dark", "value": {"solid": "srgb:0.000,0.690,0.970,1.000"}}
+      ]
+    }],
+    "shadow": {"kind": "neutral", "opacity": 0},
+    "translucency": {"enabled": false, "value": 0}
+  }],
+  "supported-platforms": {"squares": ["macOS"]}
+}
