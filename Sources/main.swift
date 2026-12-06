@@ -82,9 +82,9 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                          monitor:trusted && prefs.bool(forKey:"activityMonitor"),
                                          click:trusted && prefs.bool(forKey:"dockClick"))
         var notes = [String]()
-        if !trusted { notes.append("Для жестов и сочетаний клавиш разрешите TouchKeys управлять Mac.") }
-        if !touchReady { notes.append("Нет доступа к трекпаду. Проверьте разрешение «Мониторинг ввода» и откройте приложение заново.") }
-        if !keysReady { notes.append("Сочетания клавиш недоступны. Проверьте доступ TouchKeys в разделе «Универсальный доступ».") }
+        if !trusted { notes.append(localized("permissions.accessibility")) }
+        if !touchReady { notes.append(localized("permissions.trackpad")) }
+        if !keysReady { notes.append(localized("permissions.shortcuts")) }
         status?.stringValue = notes.joined(separator:"\n")
         status?.isHidden = notes.isEmpty
         access?.isHidden = trusted
@@ -117,9 +117,10 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } catch {
             if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems(); return }
             if let panel {
-                let alert = NSAlert(error:error)
-                alert.messageText = "Не удалось изменить автозапуск TouchKeys"
-                alert.informativeText = error.localizedDescription
+                let alert = NSAlert()
+                let cause = error as NSError
+                alert.messageText = localized("login.error.title")
+                alert.informativeText = localized("login.error.help") + "\n(\(cause.domain) \(cause.code))"
                 alert.beginSheetModal(for:panel)
             }
         }
@@ -143,9 +144,9 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.button?.setAccessibilityLabel("TouchKeys")
         item.button?.toolTip = "TouchKeys"
         let menu = NSMenu()
-        menu.addItem(withTitle:"Настройки…",action:#selector(settings),keyEquivalent:",").target = self
+        menu.addItem(withTitle:localized("settings.menu"),action:#selector(settings),keyEquivalent:",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle:"Завершить TouchKeys",action:#selector(quit),keyEquivalent:"q").target = self
+        menu.addItem(withTitle:localized("app.quit"),action:#selector(quit),keyEquivalent:"q").target = self
         item.menu = menu
         menuItem = item
     }
@@ -157,37 +158,37 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         switch section {
         case .general:
-            page.group("Запуск и внешний вид")
-            loginSwitch = page.addSwitch("Запускать при входе в систему",key:"launchAtLogin",
+            page.group(localized("general.group"))
+            loginSwitch = page.addSwitch(localized("general.login"),key:"launchAtLogin",
                                          enabled:SMAppService.mainApp.status == .enabled,target:self,action:#selector(toggleLoginItem(_:)))
-            setting("menuBarIcon","Показывать значок в строке меню")
+            setting("menuBarIcon",localized("general.menuIcon"))
             let info = NSTextField(wrappingLabelWithString:"")
             info.preferredMaxLayoutWidth = 480
             page.addFooter(info); status = info
-            let allow = NSButton(title:"Разрешить в системных настройках…",target:self,action:#selector(permission))
+            let allow = NSButton(title:localized("permissions.open"),target:self,action:#selector(permission))
             page.addFooter(allow); access = allow
-            page.addFooter(NSButton(title:"Завершить TouchKeys",target:self,action:#selector(quit)))
+            page.addFooter(NSButton(title:localized("app.quit"),target:self,action:#selector(quit)))
         case .trackpad:
-            page.group("Касания")
-            setting("middleTap","Средний клик","Коснитесь трекпада тремя пальцами.")
-            page.group("Свайпы двумя пальцами по заголовку окна")
-            setting("windowSwipe","Вниз — скрыть приложение")
-            setting("maximizeSwipe","Вверх — развернуть окно")
-            setting("switchSwipe","Влево или вправо — переключить приложение")
-            page.group("Строка меню")
-            setting("desktopSwipe","Показать рабочий стол","Два пальца вниз — показать рабочий стол, вверх — вернуть приложения.")
+            page.group(localized("trackpad.taps"))
+            setting("middleTap",localized("trackpad.middleClick"),localized("trackpad.middleClick.help"))
+            page.group(localized("trackpad.titleBar"))
+            setting("windowSwipe",localized("trackpad.hide"))
+            setting("maximizeSwipe",localized("trackpad.expand"))
+            setting("switchSwipe",localized("trackpad.switch"))
+            page.group(localized("trackpad.menuBar"))
+            setting("desktopSwipe",localized("trackpad.desktop"),localized("trackpad.desktop.help"))
         case .dock:
-            page.group("Значки приложений")
-            setting("dockClick","Скрывать активное приложение по клику")
-            setting("dockSwipe","Показывать и скрывать свайпом","Два пальца вверх — показать запущенное приложение, вниз — скрыть.")
-            page.group("Клавиши Dock")
-            setting("dockKeys","Открывать приложения по порядку","Fn + ~ — Finder, Fn + 1–0 — приложения Dock. Повтор скрывает активное приложение.")
+            page.group(localized("dock.icons"))
+            setting("dockClick",localized("dock.hide"))
+            setting("dockSwipe",localized("dock.swipe"),localized("dock.swipe.help"))
+            page.group(localized("dock.shortcuts"))
+            setting("dockKeys",localized("dock.positions"),localized("dock.positions.help"))
         case .keyboard:
             page.group("Spotlight")
-            setting("spotlightApps","Fn + Tab — приложения","Повторное нажатие закрывает Spotlight.")
-            setting("spotlightClipboard","Fn + V — история буфера обмена","Повторное нажатие закрывает Spotlight.")
-            page.group("Системные приложения")
-            setting("activityMonitor","Fn + Esc — Мониторинг системы")
+            setting("spotlightApps",localized("spotlight.apps"),localized("spotlight.repeat"))
+            setting("spotlightClipboard",localized("spotlight.clipboard"),localized("spotlight.repeat"))
+            page.group(localized("keyboard.systemApps"))
+            setting("activityMonitor",localized("keyboard.monitor"))
         }
         return page
     }
@@ -200,7 +201,7 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
             tabs.transitionOptions = []
             for section in SettingsSection.allCases {
                 let item = NSTabViewItem(viewController:settingsPage(section))
-                item.label = section.rawValue
+                item.label = section.title
                 item.image = NSImage(systemSymbolName:section.symbol,accessibilityDescription:nil)
                 tabs.addTabViewItem(item)
             }
@@ -209,7 +210,7 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w.toolbarStyle = .preference
             w.toolbar?.displayMode = .iconAndLabel
             w.setContentSize(NSSize(width:540,height:438))
-            w.title = "Настройки TouchKeys"
+            w.title = localized("settings.title")
             w.isReleasedWhenClosed = false
             panel = w; w.delegate = self; w.center()
         }

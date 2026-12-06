@@ -1,7 +1,9 @@
 import AppKit
 
 enum SettingsSection: String, CaseIterable {
-    case general = "Основные", trackpad = "Трекпад", dock = "Dock", keyboard = "Клавиатура"
+    case general, trackpad, dock, keyboard
+
+    var title: String { localized("section." + rawValue) }
 
     var symbol: String {
         switch self {
@@ -19,7 +21,7 @@ final class SettingsPage: NSViewController {
 
     init(_ section: SettingsSection) {
         super.init(nibName:nil,bundle:nil)
-        title = section.rawValue
+        title = section.title
         view = NSView(frame:NSRect(x:0,y:0,width:540,height:438))
         stack.orientation = .vertical
         stack.alignment = .leading

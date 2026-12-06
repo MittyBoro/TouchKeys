@@ -12,6 +12,7 @@ xcrun swiftc -Osize -target "$target" -module-cache-path "$CLANG_MODULE_CACHE_PA
 install -m 755 .build/TouchKeys "$out/MacOS/TouchKeys"
 mkdir -p "$out/Resources"
 cp Resources/Assets.car Resources/TouchKeys.icns Resources/TouchKeys.icon/Assets/Touches.svg "$out/Resources/"
+cp -R Resources/{en,ru}.lproj "$out/Resources/"
 cp Info.plist "$out/Info.plist"
 # Keep the signing identity fixed across updates so Accessibility can recognize TouchKeys.
 signing_cert=2F61A6A20ED9138C89E73773F2F290FC37A5C18B

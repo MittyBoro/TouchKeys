@@ -21,6 +21,6 @@ TouchKeys is a native macOS background utility for Apple silicon. Keep the idle 
 ## Change boundaries
 
 - Write all Git commit messages in English, including the subject and any body.
-- Preserve saved preference keys when adjusting labels or moving controls. Keep the Russian settings text and the two README feature tables consistent with the implemented bindings.
+- Preserve saved preference keys when adjusting labels or moving controls. Keep the English and Russian settings text and the two README feature tables consistent with the implemented bindings.
 - Keep the installed bundle identifier and signing identity stable across updates. Use the build script from the source tree. Make edits to sources and artwork inputs rather than patching compiled bundle contents.
 - Match verification to the change. The in-app check covers input logic and hardware startup. Dock, Spotlight and settings behavior also depend on the live macOS session. Commands and prerequisites are in [CONTRIBUTING.md](CONTRIBUTING.md).
