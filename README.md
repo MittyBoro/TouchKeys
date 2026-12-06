@@ -1,8 +1,10 @@
-# TouchKeys
+<p align="center">
+  <img src="docs/assets/touchkeys.png" width="128" height="128" alt="TouchKeys app icon">
+</p>
+
+<h1 align="center">TouchKeys</h1>
 
 **English** · [Русский](README.ru.md)
-
-<img src="docs/assets/touchkeys.png" width="104" height="104" alt="TouchKeys app icon">
 
 TouchKeys is a lightweight macOS utility for controlling windows, the Dock and Spotlight with trackpad gestures and Fn shortcuts. It runs in the background. Each group of actions has a switch in the app’s settings.
 

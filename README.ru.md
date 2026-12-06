@@ -1,8 +1,10 @@
-# TouchKeys
+<p align="center">
+  <img src="docs/assets/touchkeys.png" width="128" height="128" alt="Иконка приложения TouchKeys">
+</p>
+
+<h1 align="center">TouchKeys</h1>
 
 [English](README.md) · **Русский**
-
-<img src="docs/assets/touchkeys.png" width="104" height="104" alt="Иконка приложения TouchKeys">
 
 TouchKeys — лёгкая утилита для macOS. Жестами трекпада и сочетаниями с Fn можно управлять окнами, приложениями в Dock и разделами Spotlight. Утилита работает в фоне. Каждую группу действий можно отключить в настройках.
 
