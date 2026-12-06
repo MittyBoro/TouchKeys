@@ -8,6 +8,16 @@ TouchKeys — лёгкая утилита для macOS. Жестами трек�
 
 Если основной язык macOS — русский, TouchKeys использует русский интерфейс. Для остальных языков используется английский. После смены системного языка откройте приложение заново.
 
+## Скриншоты настроек
+
+| Основные | Трекпад |
+| --- | --- |
+| [<img src="docs/assets/screenshots/ru/general.png" width="390" alt="Основные настройки автозапуска и значка в строке меню">](docs/assets/screenshots/ru/general.png) | [<img src="docs/assets/screenshots/ru/trackpad.png" width="390" alt="Настройки касаний и свайпов трекпада">](docs/assets/screenshots/ru/trackpad.png) |
+
+| Dock | Клавиатура |
+| --- | --- |
+| [<img src="docs/assets/screenshots/ru/dock.png" width="390" alt="Настройки кликов, свайпов и сочетаний Fn для Dock">](docs/assets/screenshots/ru/dock.png) | [<img src="docs/assets/screenshots/ru/keyboard.png" width="390" alt="Сочетания клавиш для Spotlight и Мониторинга системы">](docs/assets/screenshots/ru/keyboard.png) |
+
 ## Начало работы
 
 1. На Mac с Apple silicon и macOS 27.2 или новее скопируйте подписанное приложение `TouchKeys.app` в папку «Программы» и откройте его. Для самостоятельной сборки есть [руководство разработчика](CONTRIBUTING.md).

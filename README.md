@@ -8,6 +8,16 @@ TouchKeys is a lightweight macOS utility for controlling windows, the Dock and S
 
 TouchKeys uses Russian when Russian is the primary macOS language. Otherwise it uses English. Reopen the app after changing the system language.
 
+## Settings screenshots
+
+| General | Trackpad |
+| --- | --- |
+| [<img src="docs/assets/screenshots/en/general.png" width="390" alt="General settings for login and the menu bar icon">](docs/assets/screenshots/en/general.png) | [<img src="docs/assets/screenshots/en/trackpad.png" width="390" alt="Trackpad settings for taps and swipes">](docs/assets/screenshots/en/trackpad.png) |
+
+| Dock | Keyboard |
+| --- | --- |
+| [<img src="docs/assets/screenshots/en/dock.png" width="390" alt="Dock settings for clicks, swipes and Fn shortcuts">](docs/assets/screenshots/en/dock.png) | [<img src="docs/assets/screenshots/en/keyboard.png" width="390" alt="Keyboard settings for Spotlight and Activity Monitor">](docs/assets/screenshots/en/keyboard.png) |
+
 ## Getting started
 
 1. On an Apple silicon Mac running macOS 27.2 or later, copy the signed `TouchKeys.app` to your Applications folder and open it. To build the app yourself, see the [development guide](CONTRIBUTING.md).
