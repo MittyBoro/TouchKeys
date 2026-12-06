@@ -40,3 +40,7 @@ Press the same Spotlight shortcut again to close the panel. Press the other one 
 ## Development
 
 The app uses Swift and AppKit for settings and system actions, with a small C recognizer for trackpad input. Build and verification instructions are in [CONTRIBUTING.md](CONTRIBUTING.md). The [project instructions](AGENTS.md) map the source files and link the repository’s development skills.
+
+## License
+
+[MIT License](LICENSE)
