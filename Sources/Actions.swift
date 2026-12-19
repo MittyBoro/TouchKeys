@@ -65,35 +65,46 @@ func hideApplication(_ app: NSRunningApplication) {
         AXUIElementSetAttributeValue(target,kAXHiddenAttribute as CFString,kCFBooleanTrue)
     }
 }
-typealias DockNotification = @convention(c) (CFString,UnsafeMutableRawPointer?) -> Void
-private let desktopNotification: DockNotification? = {
-    guard let library = dlopen("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices",RTLD_LAZY),
-          let symbol = dlsym(library,"CoreDockSendNotification") else { return nil }
-    return unsafeBitCast(symbol,to:DockNotification.self)
-}()
+enum MenuBarSwipe {
+    // Serialize opposite swipes without blocking input while other apps respond.
+    private static let queue = DispatchQueue(label:"local.touchkeys.mac.windows")
+    private static var minimized: [AXUIElement] = []
 
-func desktopVisible() -> Bool? {
-    guard let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly,kCGNullWindowID) as? [[String:Any]] else { return nil }
-    return windows.contains { window in
-        guard window[kCGWindowLayer as String] as? Int == 18,
-              let owner = window[kCGWindowOwnerName as String] as? String,
-              owner == "WindowManager" || owner == "Dock",
-              let bounds = window[kCGWindowBounds as String] as? [String:CGFloat] else { return false }
-        return NSScreen.screens.contains { screen in
-            abs(screen.frame.width - (bounds["Width"] ?? 0)) < 2 && abs(screen.frame.height - (bounds["Height"] ?? 0)) < 2
+    static func minimize() {
+        let apps = NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && !$0.isHidden
+        }
+        // Our settings window has no minimize button.
+        if apps.contains(.current) { NSApp.hide(nil) }
+        queue.async {
+            for app in apps where app != .current && !app.isTerminated {
+                let target = AXUIElementCreateApplication(app.processIdentifier)
+                AXUIElementSetMessagingTimeout(target,0.25)
+                guard let windows = attr(target,kAXWindowsAttribute) as? [AXUIElement] else { continue }
+                for window in windows {
+                    AXUIElementSetMessagingTimeout(window,0.5)
+                    guard attr(window,kAXMinimizedAttribute) as? Bool == false,
+                          attr(window,"AXFullScreen") as? Bool != true,
+                          AXUIElementSetAttributeValue(window,kAXMinimizedAttribute as CFString,kCFBooleanTrue) == .success else { continue }
+                    // Keep the first batch across repeated swipes.
+                    if !minimized.contains(where:{ CFEqual($0,window) }) {
+                        minimized.append(window)
+                    }
+                }
+            }
         }
     }
-}
 
-func setDesktopVisible(_ show: Bool) {
-    guard let visible = desktopVisible(), visible != show else { return }
-    desktopNotification?("com.apple.showdesktop.awake" as CFString,nil)
-}
-
-func showHiddenApplications() {
-    setDesktopVisible(false)
-    for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && app.isHidden {
-        app.unhide()
+    static func restore() {
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && app.isHidden {
+            app.unhide()
+        }
+        queue.async {
+            for window in minimized.reversed() where attr(window,kAXMinimizedAttribute) as? Bool == true {
+                AXUIElementSetAttributeValue(window,kAXMinimizedAttribute as CFString,kCFBooleanFalse)
+            }
+            minimized.removeAll()
+        }
     }
 }
 func toggleApplication(at url: URL) {

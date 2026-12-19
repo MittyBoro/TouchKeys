@@ -21,8 +21,8 @@
 "trackpad.expand" = "Swipe up to expand the window";
 "trackpad.switch" = "Swipe left or right to switch apps";
 "trackpad.menuBar" = "Menu Bar";
-"trackpad.desktop" = "Show the desktop";
-"trackpad.desktop.help" = "Swipe down with two fingers to show the desktop, or up to bring your apps back.";
+"trackpad.desktop" = "Minimize all windows";
+"trackpad.desktop.help" = "Swipe down with two fingers to minimize windows, or up to restore them and show hidden apps.";
 "dock.icons" = "App Icons";
 "dock.hide" = "Click the active app’s icon to hide it";
 "dock.swipe" = "Swipe to show or hide an app";

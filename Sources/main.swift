@@ -13,9 +13,9 @@ func gesture(_ action: Int32, _ x: Double, _ y: Double) {
         if onMenuBar(p) {
             switch Int(action) {
             case TouchSwipeDown:
-                if prefs.bool(forKey:"desktopSwipe") { setDesktopVisible(true) }
+                if prefs.bool(forKey:"desktopSwipe") { MenuBarSwipe.minimize() }
             case TouchSwipeUp:
-                if prefs.bool(forKey:"desktopSwipe") { showHiddenApplications() }
+                if prefs.bool(forKey:"desktopSwipe") { MenuBarSwipe.restore() }
             default: break
             }
             return

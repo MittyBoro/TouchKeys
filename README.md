@@ -37,7 +37,7 @@ For two-finger swipes, position the pointer over the indicated part of the inter
 | Under the pointer | Three-finger tap | Middle-click |
 | Window title bar | Two fingers down / up | Hide the app / expand the window to the available screen area |
 | Window title bar | Two fingers left / right | Switch to a neighboring running app in Dock order |
-| Menu bar | Two fingers down / up | Show the desktop / return and show hidden apps |
+| Menu bar | Two fingers down / up | Minimize all windows / restore those windows and show hidden apps |
 | Running app’s Dock icon | Two fingers up / down | Show and activate / hide the app |
 | Active app’s Dock icon | Click | Hide the app. Click its icon again to bring it back. |
 
