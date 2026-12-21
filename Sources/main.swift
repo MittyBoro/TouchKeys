@@ -1,13 +1,17 @@
 import AppKit
 import ServiceManagement
 
-let keys = ["middleTap","musicSwipe","volumeSwipe","windowSwipe","desktopSwipe","dockKeys","maximizeSwipe","switchSwipe","dockSwipe","spotlightApps","spotlightClipboard","activityMonitor","dockClick"]
+let keys = ["middleTap","playPauseTap","musicSwipe","volumeSwipe","windowSwipe","desktopSwipe","dockKeys","maximizeSwipe","switchSwipe","dockSwipe","spotlightApps","spotlightClipboard","activityMonitor","dockClick"]
 let prefs = UserDefaults.standard
 func gesture(_ action: Int32, _ x: Double, _ y: Double) {
     DispatchQueue.main.async {
         let p = CGPoint(x:x,y:y)
         if action == TouchMiddleClick {
             if prefs.bool(forKey:"middleTap") { middleClick(p) }
+            return
+        }
+        if action == TouchPlayPause {
+            if prefs.bool(forKey:"playPauseTap") { togglePlayback() }
             return
         }
         if action == TouchPreviousTrack || action == TouchNextTrack {
@@ -84,8 +88,9 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let swipe = trusted && ["windowSwipe","desktopSwipe","maximizeSwipe","switchSwipe","dockSwipe"].contains { prefs.bool(forKey:$0) }
         let music = trusted && prefs.bool(forKey:"musicSwipe")
         let volume = trusted && prefs.bool(forKey:"volumeSwipe")
-        inputEnable(tap,swipe,music,volume)
-        if tap || swipe || music || volume { touchReady = inputStart(gesture) } else { inputStop(); touchReady = true }
+        let playback = trusted && prefs.bool(forKey:"playPauseTap")
+        inputEnable(tap,swipe,music,volume,playback)
+        if tap || swipe || music || volume || playback { touchReady = inputStart(gesture) } else { inputStop(); touchReady = true }
         let keysReady = hotkeys.configure(dock:trusted && prefs.bool(forKey:"dockKeys"),
                                          apps:trusted && prefs.bool(forKey:"spotlightApps"),
                                          clipboard:trusted && prefs.bool(forKey:"spotlightClipboard"),
@@ -184,6 +189,8 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
             setting("middleTap",localized("trackpad.middleClick"))
             setting("musicSwipe",localized("trackpad.music"))
             setting("volumeSwipe",localized("trackpad.volume"))
+            page.group(localized("trackpad.fourFingers"))
+            setting("playPauseTap",localized("trackpad.playPause"))
             page.group(localized("trackpad.titleBar"))
             setting("windowSwipe",localized("trackpad.hide"))
             setting("maximizeSwipe",localized("trackpad.expand"))

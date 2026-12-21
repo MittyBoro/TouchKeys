@@ -2,6 +2,10 @@ import AppKit
 import Carbon
 import IOKit.hidsystem
 
+func togglePlayback() {
+    pressMediaKey(Int(NX_KEYTYPE_PLAY))
+}
+
 func changeTrack(next: Bool) {
     pressMediaKey(Int(next ? NX_KEYTYPE_NEXT : NX_KEYTYPE_PREVIOUS))
 }

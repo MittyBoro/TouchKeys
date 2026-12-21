@@ -17,6 +17,8 @@
 "trackpad.middleClick" = "Касание — средний клик";
 "trackpad.music" = "Свайп влево / вправо — предыдущий / следующий трек";
 "trackpad.volume" = "Свайп вверх / вниз — громче / тише";
+"trackpad.fourFingers" = "Четыре пальца";
+"trackpad.playPause" = "Касание — воспроизведение / пауза";
 "trackpad.titleBar" = "Свайпы двумя пальцами по заголовку окна";
 "trackpad.hide" = "Вниз — скрыть приложение";
 "trackpad.expand" = "Вверх — развернуть окно";

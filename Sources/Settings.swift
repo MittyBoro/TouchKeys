@@ -16,7 +16,7 @@ enum SettingsSection: String, CaseIterable {
 }
 
 final class SettingsPage: NSViewController {
-    static let size = NSSize(width:540,height:488)
+    static let size = NSSize(width:540,height:572)
     private let stack = NSStackView()
     private var rows: NSStackView?
 

@@ -17,6 +17,8 @@
 "trackpad.middleClick" = "Tap to middle-click";
 "trackpad.music" = "Swipe left for the previous track or right for the next";
 "trackpad.volume" = "Swipe up to raise the volume or down to lower it";
+"trackpad.fourFingers" = "Four Fingers";
+"trackpad.playPause" = "Tap to play or pause";
 "trackpad.titleBar" = "Two-Finger Swipes on a Window Title Bar";
 "trackpad.hide" = "Swipe down to hide the app";
 "trackpad.expand" = "Swipe up to expand the window";
