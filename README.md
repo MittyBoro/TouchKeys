@@ -30,11 +30,13 @@ TouchKeys uses Russian when Russian is the primary macOS language. Otherwise it 
 
 ## Gestures
 
-For two-finger swipes, position the pointer over the indicated part of the interface before starting the gesture.
+While either three-finger swipe is enabled, TouchKeys blocks three-finger scrolling. For two-finger swipes, position the pointer over the indicated part of the interface before starting the gesture.
 
 | Where | Gesture | Result |
 | --- | --- | --- |
 | Under the pointer | Three-finger tap | Middle-click |
+| Anywhere | Three fingers left / right | Previous / next track |
+| Anywhere | Three fingers up / down | Raise / lower system volume based on swipe distance |
 | Window title bar | Two fingers down / up | Hide the app / expand the window to the available screen area |
 | Window title bar | Two fingers left / right | Switch to a neighboring running app in Dock order |
 | Menu bar | Two fingers down / up | Minimize all windows / restore those windows and show hidden apps |

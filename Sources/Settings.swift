@@ -16,13 +16,14 @@ enum SettingsSection: String, CaseIterable {
 }
 
 final class SettingsPage: NSViewController {
+    static let size = NSSize(width:540,height:488)
     private let stack = NSStackView()
     private var rows: NSStackView?
 
     init(_ section: SettingsSection) {
         super.init(nibName:nil,bundle:nil)
         title = section.title
-        view = NSView(frame:NSRect(x:0,y:0,width:540,height:438))
+        view = NSView(frame:NSRect(origin:.zero,size:Self.size))
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10

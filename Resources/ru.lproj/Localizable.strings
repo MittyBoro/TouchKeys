@@ -13,9 +13,10 @@
 "general.login" = "Запускать при входе в систему";
 "general.menuIcon" = "Показывать значок в строке меню";
 "permissions.open" = "Разрешить в системных настройках…";
-"trackpad.taps" = "Касания";
-"trackpad.middleClick" = "Средний клик";
-"trackpad.middleClick.help" = "Коснитесь трекпада тремя пальцами.";
+"trackpad.threeFingers" = "Три пальца";
+"trackpad.middleClick" = "Касание — средний клик";
+"trackpad.music" = "Свайп влево / вправо — предыдущий / следующий трек";
+"trackpad.volume" = "Свайп вверх / вниз — громче / тише";
 "trackpad.titleBar" = "Свайпы двумя пальцами по заголовку окна";
 "trackpad.hide" = "Вниз — скрыть приложение";
 "trackpad.expand" = "Вверх — развернуть окно";

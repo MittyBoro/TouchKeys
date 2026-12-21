@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <math.h>
 #include <string.h>
+#include <time.h>
 
 // Contact record layout of the arm64 MultitouchSupport driver.
 typedef struct {
@@ -21,7 +22,7 @@ static int (*start)(void *, int), (*stop)(void *);
 static void *device;
 static GestureSink sendGesture;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-static bool tapEnabled, swipeEnabled;
+static bool tapEnabled, swipeEnabled, musicEnabled, volumeEnabled;
 typedef struct { int path; float x,y; } Origin;
 typedef struct {
     int peak, seen, previous;
@@ -30,9 +31,60 @@ typedef struct {
     bool awaitingRelease;
     Origin origins[3];
     float pairX, pairY;
+    bool trackingVolume;
+    float volumeAnchor;
+    int volumeSteps;
     CGPoint cursor;
 } Stroke;
 static Stroke stroke;
+
+// Scroll events can arrive after the final contact, followed by momentum.
+typedef struct {
+    bool blocking, released;
+    uint64_t releaseTime;
+} ScrollFilter;
+static ScrollFilter scrollFilter;
+
+static void updateScroll(ScrollFilter *filter, int n, uint64_t now) {
+    if (n == 3) {
+        *filter = (ScrollFilter){.blocking=true};
+    } else if (n > 3 || (n && filter->released)) {
+        *filter = (ScrollFilter){0};
+    } else if (!n && filter->blocking && !filter->released) {
+        filter->released = true;
+        filter->releaseTime = now;
+    }
+}
+
+static bool suppressScroll(ScrollFilter filter, bool momentum, uint64_t now) {
+    if (!filter.blocking) return false;
+    if (!filter.released) return true;
+    return now - filter.releaseTime < (momentum ? 3000000000ULL : 80000000ULL);
+}
+
+bool inputSuppressScroll(bool momentum) {
+    pthread_mutex_lock(&lock);
+    ScrollFilter filter = scrollFilter;
+    pthread_mutex_unlock(&lock);
+    return suppressScroll(filter, momentum, clock_gettime_nsec_np(CLOCK_UPTIME_RAW));
+}
+
+static int volumeMovement(Stroke *s, float dy) {
+    // One step per 7% of the pad after the initial 11% activation threshold.
+    const float step = .07f;
+    if (!s->trackingVolume) {
+        s->trackingVolume = true;
+        s->volumeAnchor = copysignf(.11f - step, dy);
+    }
+    float delta = dy - s->volumeAnchor;
+    if (!isfinite(delta) || fabsf(delta) > 1.0f) return 0;
+    // Keep exact step boundaries stable across small floating-point errors.
+    int steps = (int)((delta + copysignf(.000001f, delta)) / step);
+    if (!steps) return 0;
+    s->volumeAnchor += steps * step;
+    s->volumeSteps = steps > 0 ? steps : -steps;
+    return steps > 0 ? TouchVolumeUp : TouchVolumeDown;
+}
 
 static int recognize(Stroke *s, Contact *data, size_t length, double now, CGPoint *location) {
     Contact *active[3]; int n = 0;
@@ -41,9 +93,14 @@ static int recognize(Stroke *s, Contact *data, size_t length, double now, CGPoin
         if (n < 3) active[n] = &data[i];
         ++n;
     }
-    // A brief loss of both contacts can occur while fingers slide. Rearm only
+    if (s == &stroke && (musicEnabled || volumeEnabled)) {
+        bool releasing = !n && scrollFilter.blocking && !scrollFilter.released;
+        updateScroll(&scrollFilter, n, releasing ? clock_gettime_nsec_np(CLOCK_UPTIME_RAW) : 0);
+    }
+    if (n != 3 || !volumeEnabled) s->trackingVolume = false;
+    // A brief loss of all contacts can occur while fingers slide. Rearm only
     // after an uninterrupted release; the next frame is enough even after idle.
-    if (s->fired) {
+    if (s->fired && !s->trackingVolume) {
         const double releaseInterval = 0.08;
         if (!n) {
             if (!s->awaitingRelease) {
@@ -68,7 +125,9 @@ static int recognize(Stroke *s, Contact *data, size_t length, double now, CGPoin
     if (!s->peak) s->start = now;
     if (n > s->peak) s->peak = n;
     if (n > 3) s->cancelled = true;
-    if (s->cancelled || s->fired) return 0;
+    if (s->cancelled) return 0;
+    float dxSum = 0, dySum = 0;
+    bool allLeft = true, allRight = true, allUp = true, allDown = true;
     for (int i = 0; i < n; ++i) {
         Contact *c = active[i];
         int j = 0;
@@ -77,8 +136,16 @@ static int recognize(Stroke *s, Contact *data, size_t length, double now, CGPoin
             if (j == 3) { s->cancelled = true; return 0; }
             s->origins[s->seen++] = (Origin){c->path, c->x, c->y};
         }
-        if (fabsf(c->x - s->origins[j].x) > .035f ||
-            fabsf(c->y - s->origins[j].y) > .045f) s->moved = true;
+        float dx = c->x - s->origins[j].x, dy = c->y - s->origins[j].y;
+        if (fabsf(dx) > .035f || fabsf(dy) > .045f) s->moved = true;
+        if ((musicEnabled || volumeEnabled) && n == 3) {
+            dxSum += dx;
+            dySum += dy;
+            allLeft &= dx < -.06f;
+            allRight &= dx > .06f;
+            allUp &= dy > .06f;
+            allDown &= dy < -.06f;
+        }
     }
     if (s->previous < 2 && n >= 2) {
         CGEventRef event = CGEventCreate(NULL);
@@ -88,6 +155,26 @@ static int recognize(Stroke *s, Contact *data, size_t length, double now, CGPoin
         s->pairY = (active[0]->y + active[1]->y) / 2;
     }
     s->previous = n;
+    if (!s->cancelled && (musicEnabled || volumeEnabled) && n == 3) {
+        float dx = dxSum / 3, dy = dySum / 3;
+        if (s->trackingVolume) {
+            *location = s->cursor;
+            return volumeMovement(s,dy);
+        }
+        int action = 0;
+        if ((allUp || allDown) && fabsf(dy) > .11f && fabsf(dy) > 1.6f * fabsf(dx)) {
+            if (!volumeEnabled) { s->cancelled = true; return 0; }
+            action = volumeMovement(s,dy);
+        } else if ((allLeft || allRight) && fabsf(dx) > .11f && fabsf(dx) > 1.6f * fabsf(dy)) {
+            if (!musicEnabled) { s->cancelled = true; return 0; }
+            action = allLeft ? TouchPreviousTrack : TouchNextTrack;
+        }
+        if (action) {
+            s->fired = true;
+            *location = s->cursor;
+            return action;
+        }
+    }
     if (!s->cancelled && swipeEnabled && n == 2 && s->peak == 2 && s->seen == 2) {
         float dx = (active[0]->x + active[1]->x)/2 - s->pairX;
         float dy = (active[0]->y + active[1]->y)/2 - s->pairY;
@@ -108,13 +195,16 @@ static void frame(void *sender, Contact *data, size_t count, double time, size_t
     CGPoint point = CGPointZero;
     pthread_mutex_lock(&lock);
     int action = sender == device ? recognize(&stroke, data, count, time, &point) : 0;
+    int repeats = (action == TouchVolumeUp || action == TouchVolumeDown) ? stroke.volumeSteps : 1;
     GestureSink sink = sendGesture;
     pthread_mutex_unlock(&lock);
-    if (action && sink) sink(action, point.x, point.y);
+    if (action && sink) for (int i=0; i<repeats; ++i) sink(action, point.x, point.y);
 }
-void inputEnable(bool tap, bool swipe) {
+void inputEnable(bool tap, bool swipe, bool music, bool volume) {
     pthread_mutex_lock(&lock);
-    tapEnabled = tap; swipeEnabled = swipe;
+    if (!music && !volume) scrollFilter = (ScrollFilter){0};
+    if (!volume) stroke.trackingVolume = false;
+    tapEnabled = tap; swipeEnabled = swipe; musicEnabled = music; volumeEnabled = volume;
     pthread_mutex_unlock(&lock);
 }
 bool inputStart(GestureSink sink) {
@@ -139,6 +229,7 @@ bool inputStart(GestureSink sink) {
 void inputStop(void) {
     pthread_mutex_lock(&lock);
     void *d = device;
+    scrollFilter = (ScrollFilter){0};
     device = NULL; sendGesture = NULL; memset(&stroke, 0, sizeof(stroke));
     pthread_mutex_unlock(&lock);
     if (d) { unsubscribe(d, frame); stop(d); releaseDevice(d); }
@@ -146,7 +237,7 @@ void inputStop(void) {
 bool inputTest(void) {
     Stroke s = {0}; CGPoint p;
     Contact c[4] = {{.path=1,.state=4},{.path=2,.state=4},{.path=3,.state=4},{.path=4,.state=4}};
-    inputEnable(true,true);
+    inputEnable(true,true,true,false);
     recognize(&s,c,1,1,&p); recognize(&s,c,3,1.04,&p); recognize(&s,c,2,1.08,&p);
     if (recognize(&s,c,0,1.12,&p)!=1) return false;
     recognize(&s,c,4,2,&p); recognize(&s,c,3,2.1,&p);
@@ -184,5 +275,79 @@ bool inputTest(void) {
     }
     recognize(&s,c,3,8,&p);
     for (int i=0; i<3; ++i) c[i].y += .2f;
-    return !recognize(&s,c,3,8.1,&p) && !recognize(&s,c,0,8.2,&p);
+    if (recognize(&s,c,3,8.1,&p) || recognize(&s,c,0,8.2,&p)) return false;
+    inputEnable(false,false,true,true);
+    for (int action=TouchPreviousTrack; action<=TouchNextTrack; ++action) {
+        memset(&s, 0, sizeof(s));
+        recognize(&s,c,2,9,&p);
+        recognize(&s,c,3,9.01,&p);
+        float dx = action == TouchPreviousTrack ? -.2f : .2f;
+        c[0].x += dx;
+        c[1].x += dx;
+        if (recognize(&s,c,3,9.05,&p)) return false;
+        c[2].x += dx;
+        if (recognize(&s,c,3,9.1,&p)!=action || recognize(&s,c,0,9.12,&p) ||
+            recognize(&s,c,3,9.14,&p) || recognize(&s,c,0,9.2,&p)) return false;
+    }
+    recognize(&s,c,4,10,&p);
+    for (int i=0; i<3; ++i) c[i].x += .2f;
+    if (recognize(&s,c,3,10.1,&p) || recognize(&s,c,0,10.2,&p)) return false;
+    inputEnable(true,true,false,true);
+    recognize(&s,c,3,11,&p);
+    for (int i=0; i<3; ++i) c[i].x -= .2f;
+    if (recognize(&s,c,3,11.1,&p) || recognize(&s,c,0,11.2,&p)) return false;
+
+    for (int action=TouchVolumeUp; action<=TouchVolumeDown; ++action) {
+        bool volumeOnly = action == TouchVolumeDown;
+        inputEnable(!volumeOnly,!volumeOnly,!volumeOnly,true);
+        memset(&s, 0, sizeof(s));
+        recognize(&s,c,3,12,&p);
+        float dy = action == TouchVolumeUp ? .13f : -.13f;
+        c[0].y += dy;
+        c[1].y += dy;
+        if (recognize(&s,c,3,12.05,&p)) return false;
+        c[2].y += dy;
+        if (recognize(&s,c,3,12.1,&p)!=action || s.volumeSteps!=1) return false;
+        if (recognize(&s,c,3,12.11,&p)) return false;
+        for (int i=0; i<3; ++i) c[i].y += 2*dy;
+        if (recognize(&s,c,3,12.15,&p)!=action || s.volumeSteps!=4) return false;
+        for (int i=0; i<3; ++i) c[i].y -= dy;
+        int reverse = action == TouchVolumeUp ? TouchVolumeDown : TouchVolumeUp;
+        if (recognize(&s,c,3,12.17,&p)!=reverse || s.volumeSteps!=1) return false;
+        if (recognize(&s,c,2,12.2,&p) || recognize(&s,c,0,12.25,&p)) return false;
+    }
+    // A single fast frame and many small frames must give the same total.
+    for (int frames=1; frames<=40; frames+=39) {
+        memset(&s, 0, sizeof(s));
+        for (int i=0; i<3; ++i) c[i].y = .2f;
+        recognize(&s,c,3,12.4,&p);
+        int total = 0;
+        for (int j=1; j<=frames; ++j) {
+            for (int i=0; i<3; ++i) c[i].y = .2f + .39f*j/frames;
+            int action = recognize(&s,c,3,12.4+.01*j,&p);
+            if (action && action!=TouchVolumeUp) return false;
+            if (action) total += s.volumeSteps;
+        }
+        if (total!=5 || recognize(&s,c,0,12.85,&p)) return false;
+    }
+    inputEnable(true,true,true,true);
+    recognize(&s,c,3,13,&p);
+    for (int i=0; i<3; ++i) { c[i].x += .2f; c[i].y += .2f; }
+    if (recognize(&s,c,3,13.1,&p) || recognize(&s,c,0,13.2,&p)) return false;
+    recognize(&s,c,4,14,&p);
+    for (int i=0; i<3; ++i) c[i].y -= .2f;
+    if (recognize(&s,c,3,14.1,&p) || recognize(&s,c,0,14.2,&p)) return false;
+
+    ScrollFilter filter = {0};
+    updateScroll(&filter,2,0);
+    if (suppressScroll(filter,false,0)) return false;
+    updateScroll(&filter,3,1);
+    if (!suppressScroll(filter,false,1)) return false;
+    updateScroll(&filter,2,2);
+    if (!suppressScroll(filter,false,2)) return false;
+    updateScroll(&filter,0,3);
+    if (!suppressScroll(filter,false,4) || !suppressScroll(filter,true,200000000) ||
+        suppressScroll(filter,false,200000000)) return false;
+    updateScroll(&filter,2,5);
+    return !suppressScroll(filter,false,6) && !suppressScroll(filter,true,6);
 }

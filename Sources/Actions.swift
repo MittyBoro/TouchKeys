@@ -1,5 +1,25 @@
 import AppKit
 import Carbon
+import IOKit.hidsystem
+
+func changeTrack(next: Bool) {
+    pressMediaKey(Int(next ? NX_KEYTYPE_NEXT : NX_KEYTYPE_PREVIOUS))
+}
+
+func changeVolume(up: Bool) {
+    pressMediaKey(Int(up ? NX_KEYTYPE_SOUND_UP : NX_KEYTYPE_SOUND_DOWN))
+}
+
+private func pressMediaKey(_ key: Int) {
+    // Auxiliary control events encode the key in the high word and its phase in the low word.
+    for phase in [NSEvent.EventType.keyDown, .keyUp] {
+        let flags = phase.rawValue << 8
+        let event = NSEvent.otherEvent(with:.systemDefined, location:.zero,
+            modifierFlags:.init(rawValue:flags), timestamp:ProcessInfo.processInfo.systemUptime,
+            windowNumber:0, context:nil, subtype:8, data1:(key << 16) | Int(flags), data2:-1)
+        event?.cgEvent?.post(tap:.cghidEventTap)
+    }
+}
 
 func attr(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
     var value: CFTypeRef?
@@ -357,6 +377,11 @@ final class HotKeys {
             if let port { CGEvent.tapEnable(tap:port,enable:true) }
             return pass
         }
+        if type == .scrollWheel {
+            guard event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0 else { return pass }
+            let momentum = event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0
+            return inputSuppressScroll(momentum) ? nil : pass
+        }
         if type == .leftMouseDown || type == .leftMouseDragged || type == .leftMouseUp {
             observeClick(type,event)
             return pass
@@ -386,7 +411,7 @@ final class HotKeys {
         held.insert(code)
         return nil
     }
-    func configure(dock: Bool, apps: Bool, clipboard: Bool, monitor: Bool, click: Bool) -> Bool {
+    func configure(dock: Bool, apps: Bool, clipboard: Bool, monitor: Bool, click: Bool, filterScroll: Bool) -> Bool {
         dockEnabled = dock
         appsEnabled = apps
         clipboardEnabled = clipboard
@@ -399,6 +424,7 @@ final class HotKeys {
         if click {
             mask |= (1 << CGEventType.leftMouseDown.rawValue) | (1 << CGEventType.leftMouseUp.rawValue) | (1 << CGEventType.leftMouseDragged.rawValue)
         }
+        if filterScroll { mask |= 1 << CGEventType.scrollWheel.rawValue }
         if mask == eventMask, port != nil { return true }
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(),source,.commonModes) }
         if let port { CFMachPortInvalidate(port) }

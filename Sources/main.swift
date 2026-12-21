@@ -1,13 +1,21 @@
 import AppKit
 import ServiceManagement
 
-let keys = ["middleTap","windowSwipe","desktopSwipe","dockKeys","maximizeSwipe","switchSwipe","dockSwipe","spotlightApps","spotlightClipboard","activityMonitor","dockClick"]
+let keys = ["middleTap","musicSwipe","volumeSwipe","windowSwipe","desktopSwipe","dockKeys","maximizeSwipe","switchSwipe","dockSwipe","spotlightApps","spotlightClipboard","activityMonitor","dockClick"]
 let prefs = UserDefaults.standard
 func gesture(_ action: Int32, _ x: Double, _ y: Double) {
     DispatchQueue.main.async {
         let p = CGPoint(x:x,y:y)
         if action == TouchMiddleClick {
             if prefs.bool(forKey:"middleTap") { middleClick(p) }
+            return
+        }
+        if action == TouchPreviousTrack || action == TouchNextTrack {
+            if prefs.bool(forKey:"musicSwipe") { changeTrack(next:action == TouchNextTrack) }
+            return
+        }
+        if action == TouchVolumeUp || action == TouchVolumeDown {
+            if prefs.bool(forKey:"volumeSwipe") { changeVolume(up:action == TouchVolumeUp) }
             return
         }
         if onMenuBar(p) {
@@ -74,13 +82,16 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let trusted = AXIsProcessTrusted()
         let tap = trusted && prefs.bool(forKey:"middleTap")
         let swipe = trusted && ["windowSwipe","desktopSwipe","maximizeSwipe","switchSwipe","dockSwipe"].contains { prefs.bool(forKey:$0) }
-        inputEnable(tap,swipe)
-        if tap || swipe { touchReady = inputStart(gesture) } else { inputStop(); touchReady = true }
+        let music = trusted && prefs.bool(forKey:"musicSwipe")
+        let volume = trusted && prefs.bool(forKey:"volumeSwipe")
+        inputEnable(tap,swipe,music,volume)
+        if tap || swipe || music || volume { touchReady = inputStart(gesture) } else { inputStop(); touchReady = true }
         let keysReady = hotkeys.configure(dock:trusted && prefs.bool(forKey:"dockKeys"),
                                          apps:trusted && prefs.bool(forKey:"spotlightApps"),
                                          clipboard:trusted && prefs.bool(forKey:"spotlightClipboard"),
                                          monitor:trusted && prefs.bool(forKey:"activityMonitor"),
-                                         click:trusted && prefs.bool(forKey:"dockClick"))
+                                         click:trusted && prefs.bool(forKey:"dockClick"),
+                                         filterScroll:touchReady && (music || volume))
         var notes = [String]()
         if !trusted { notes.append(localized("permissions.accessibility")) }
         if !touchReady { notes.append(localized("permissions.trackpad")) }
@@ -169,8 +180,10 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
             page.addFooter(allow); access = allow
             page.addFooter(NSButton(title:localized("app.quit"),target:self,action:#selector(quit)))
         case .trackpad:
-            page.group(localized("trackpad.taps"))
-            setting("middleTap",localized("trackpad.middleClick"),localized("trackpad.middleClick.help"))
+            page.group(localized("trackpad.threeFingers"))
+            setting("middleTap",localized("trackpad.middleClick"))
+            setting("musicSwipe",localized("trackpad.music"))
+            setting("volumeSwipe",localized("trackpad.volume"))
             page.group(localized("trackpad.titleBar"))
             setting("windowSwipe",localized("trackpad.hide"))
             setting("maximizeSwipe",localized("trackpad.expand"))
@@ -209,7 +222,7 @@ final class Agent: NSObject, NSApplicationDelegate, NSWindowDelegate {
             w.styleMask = [.titled,.closable]
             w.toolbarStyle = .preference
             w.toolbar?.displayMode = .iconAndLabel
-            w.setContentSize(NSSize(width:540,height:438))
+            w.setContentSize(SettingsPage.size)
             w.title = localized("settings.title")
             w.isReleasedWhenClosed = false
             panel = w; w.delegate = self; w.center()
